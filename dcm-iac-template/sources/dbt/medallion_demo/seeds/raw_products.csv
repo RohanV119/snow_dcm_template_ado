@@ -1,0 +1,8 @@
+product_id,product_name,category,unit_cost
+101,Widget A,Electronics,10.00
+102,Widget B,Electronics,25.00
+103,Gadget X,Hardware,50.00
+104,Gadget Y,Hardware,75.00
+105,Service Pack,Services,100.00
+106,Premium Widget,Electronics,40.00
+107,Basic Component,Hardware,15.00

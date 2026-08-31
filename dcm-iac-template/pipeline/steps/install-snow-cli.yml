@@ -1,0 +1,11 @@
+# pipeline/steps/install-snow-cli.yml
+parameters:
+  - name: version
+    type: string
+    default: 'latest'
+
+steps:
+  - script: |
+      pip install "snowflake-cli==${{ parameters.version }}" --quiet
+      snow --version
+    displayName: 'Install Snowflake CLI ${{ parameters.version }}'

@@ -1,0 +1,20 @@
+# pipeline/steps/dbt-test.yml
+# Runs dbt tests against an already-built project.
+# Fails the pipeline if any test fails.
+
+parameters:
+  - name: dbtProjectName
+    type: string
+  - name: dbtDatabase
+    type: string
+  - name: connectionName
+    type: string
+
+steps:
+  - script: |
+      set -e
+      echo "Running dbt tests in ${{ parameters.dbtDatabase }}"
+      snow sql \
+        -q "EXECUTE DBT PROJECT ${{ parameters.dbtDatabase }}.DBT_PROJECTS.${{ parameters.dbtProjectName }} ARGS = 'test';" \
+        -c "${{ parameters.connectionName }}"
+    displayName: 'dbt test — ${{ parameters.dbtDatabase }}'

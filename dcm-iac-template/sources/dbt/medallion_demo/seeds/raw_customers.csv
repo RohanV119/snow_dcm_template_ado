@@ -1,0 +1,8 @@
+customer_id,customer_name,email,country,created_at
+1,Alice Johnson,alice@example.com,AU,2024-01-05
+2,Bob Smith,bob@example.com,US,2024-01-12
+3,Carol Lee,carol@example.com,AU,2024-02-03
+4,David Brown,david@example.com,UK,2024-02-18
+5,Emma Wilson,emma@example.com,AU,2024-03-01
+6,Frank Garcia,frank@example.com,US,2024-03-10
+7,Grace Kim,grace@example.com,AU,2024-03-22

@@ -1,0 +1,41 @@
+# =============================================================
+# profiles.yml
+# Must be inside the dbt project directory (NOT ~/.dbt/).
+# snow dbt deploy bundles this file into the Snowflake project.
+#
+# IMPORTANT: Do NOT add `password` or `authenticator` fields.
+# Authentication is handled by Snowflake at execution time.
+# Sensitive values are injected via env.yml at runtime.
+# =============================================================
+medallion_demo:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account:   "{{ env_var('DBT_ACCOUNT') }}"
+      user:      "{{ env_var('DBT_USER') }}"
+      role:      "{{ env_var('DBT_ROLE') }}"
+      database:  "{{ env_var('DBT_DATABASE') }}"
+      warehouse: "{{ env_var('DBT_WAREHOUSE') }}"
+      schema:    RAW
+      threads:   4
+
+    test:
+      type: snowflake
+      account:   "{{ env_var('DBT_ACCOUNT') }}"
+      user:      "{{ env_var('DBT_USER') }}"
+      role:      "{{ env_var('DBT_ROLE') }}"
+      database:  "{{ env_var('DBT_DATABASE') }}"
+      warehouse: "{{ env_var('DBT_WAREHOUSE') }}"
+      schema:    RAW
+      threads:   4
+
+    prod:
+      type: snowflake
+      account:   "{{ env_var('DBT_ACCOUNT') }}"
+      user:      "{{ env_var('DBT_USER') }}"
+      role:      "{{ env_var('DBT_ROLE') }}"
+      database:  "{{ env_var('DBT_DATABASE') }}"
+      warehouse: "{{ env_var('DBT_WAREHOUSE') }}"
+      schema:    RAW
+      threads:   8

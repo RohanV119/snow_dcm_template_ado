@@ -1,0 +1,81 @@
+manifest_version: 2
+
+type: DCM_PROJECT
+
+# Default target used when --target is not passed to the CLI.
+default_target: DCM_DEV
+
+# =============================================================
+# Deployment Targets
+# Each target maps to a Snowflake account + DCM project object.
+# Run `SELECT CURRENT_ACCOUNT()` in each account to get the identifier.
+# Run `snow dcm create` to register the project object before first deploy.
+#
+# To use a single account for all environments, set the same
+# account_identifier on each target and use unique project_names.
+# =============================================================
+targets:
+  DCM_DEV:
+    account_identifier: <DEV_ACCOUNT_IDENTIFIER>         # e.g. MYORG-MYACCOUNT_DEV
+    project_name: <MGMT_DB>.<MGMT_SCHEMA>.<PROJECT_NAME>_DEV
+    project_owner: <PROJECT_OWNER_ROLE>
+    templating_config: DEV
+
+  DCM_TEST:
+    account_identifier: <TEST_ACCOUNT_IDENTIFIER>
+    project_name: <MGMT_DB>.<MGMT_SCHEMA>.<PROJECT_NAME>_TEST
+    project_owner: <PROJECT_OWNER_ROLE>
+    templating_config: TEST
+
+  DCM_PROD:
+    account_identifier: <PROD_ACCOUNT_IDENTIFIER>
+    project_name: <MGMT_DB>.<MGMT_SCHEMA>.<PROJECT_NAME>
+    project_owner: <PROJECT_OWNER_ROLE>
+    templating_config: PROD
+
+# =============================================================
+# Templating
+# Variables resolve in order: defaults < configuration < --variable flag.
+# All Jinja variables in definition files must be declared here or at runtime.
+# =============================================================
+templating:
+  defaults:
+    db_name: <PROJECT_DB>            # base database name, e.g. MYAPP_DB
+    wh_name: <WH_NAME>               # base warehouse name, e.g. MYAPP_WH
+    wh_auto_suspend: 60
+    network_rule_name: <NETWORK_RULE_NAME>
+    network_policy_name: <NETWORK_POLICY_NAME>
+
+  configurations:
+    DEV:
+      env_suffix: "_DEV"
+      wh_size: "X-SMALL"
+      wh_auto_suspend: 60
+      allowed_ips:
+        - "<DEV_ALLOWED_IP_1>"
+        - "<DEV_ALLOWED_IP_2>"
+      dbt_db: <PROJECT_DB>_DEV
+      dbt_schema: DBT_PROJECTS
+      dbt_project: <DBT_PROJECT_NAME>
+
+    TEST:
+      env_suffix: "_TEST"
+      wh_size: "SMALL"
+      wh_auto_suspend: 120
+      allowed_ips:
+        - "<TEST_ALLOWED_IP_1>"
+        - "<TEST_ALLOWED_IP_2>"
+      dbt_db: <PROJECT_DB>_TEST
+      dbt_schema: DBT_PROJECTS
+      dbt_project: <DBT_PROJECT_NAME>
+
+    PROD:
+      env_suffix: ""
+      wh_size: "<PROD_WH_SIZE>"      # e.g. MEDIUM, LARGE, X-LARGE
+      wh_auto_suspend: 300
+      allowed_ips:
+        - "<PROD_ALLOWED_IP_1>"
+        - "<PROD_ALLOWED_IP_2>"
+      dbt_db: <PROJECT_DB>
+      dbt_schema: DBT_PROJECTS
+      dbt_project: <DBT_PROJECT_NAME>

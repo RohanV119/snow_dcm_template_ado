@@ -1,0 +1,27 @@
+# pipeline/steps/dbt-deploy.yml
+# Registers or updates the dbt project object in Snowflake.
+# Safe to run on every pipeline run — creates VERSION$2, VERSION$3, etc.
+# on updates and leaves the project unchanged if files haven't changed.
+
+parameters:
+  - name: dbtProjectName     # name of the deployed dbt project object
+    type: string
+  - name: dbtProjectSource   # path to the dbt project folder (relative to repo root)
+    type: string
+  - name: dbtDatabase
+    type: string
+  - name: connectionName
+    type: string
+
+steps:
+  - script: |
+      set -e
+      echo "Deploying dbt project ${{ parameters.dbtProjectName }} to ${{ parameters.dbtDatabase }}.DBT_PROJECTS"
+      snow dbt deploy "${{ parameters.dbtProjectName }}" \
+        --source "${{ parameters.dbtProjectSource }}" \
+        --database "${{ parameters.dbtDatabase }}" \
+        --schema   DBT_PROJECTS \
+        --default-target dev \
+        -c "${{ parameters.connectionName }}"
+    displayName: 'dbt deploy — ${{ parameters.dbtDatabase }}'
+    workingDirectory: $(Build.SourcesDirectory)

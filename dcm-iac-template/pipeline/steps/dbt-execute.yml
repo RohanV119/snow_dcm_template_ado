@@ -1,0 +1,30 @@
+# pipeline/steps/dbt-execute.yml
+# Runs dbt seed + run after DCM has provisioned the database and schemas.
+# Uses EXECUTE DBT PROJECT SQL — no CLI interaction needed at this stage.
+
+parameters:
+  - name: dbtProjectName     # fully qualified: <DB>.DBT_PROJECTS.<PROJECT>
+    type: string
+  - name: dbtDatabase
+    type: string
+  - name: dbtWarehouse
+    type: string
+  - name: connectionName
+    type: string
+
+steps:
+  - script: |
+      set -e
+      echo "Loading seed data into ${{ parameters.dbtDatabase }}.RAW"
+      snow sql \
+        -q "EXECUTE DBT PROJECT ${{ parameters.dbtDatabase }}.DBT_PROJECTS.${{ parameters.dbtProjectName }} ARGS = 'seed';" \
+        -c "${{ parameters.connectionName }}"
+    displayName: 'dbt seed — ${{ parameters.dbtDatabase }}'
+
+  - script: |
+      set -e
+      echo "Building BRONZE → SILVER → GOLD in ${{ parameters.dbtDatabase }}"
+      snow sql \
+        -q "EXECUTE DBT PROJECT ${{ parameters.dbtDatabase }}.DBT_PROJECTS.${{ parameters.dbtProjectName }} ARGS = 'run';" \
+        -c "${{ parameters.connectionName }}"
+    displayName: 'dbt run — ${{ parameters.dbtDatabase }}'

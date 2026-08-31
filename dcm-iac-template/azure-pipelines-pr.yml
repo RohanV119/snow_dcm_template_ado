@@ -1,0 +1,94 @@
+# =============================================================
+# azure-pipelines-pr.yml — PR validation pipeline (TEMPLATE)
+#
+# Triggers on every PR opened or updated against develop or main.
+# Only touches DEV — TEST and PROD are never affected by a PR.
+#
+# What it does:
+#   1. DCM plan (dry-run only — shows infra diff, does NOT deploy)
+#   2. dbt deploy → registers updated model files in DEV
+#   3. dbt run   → builds bronze → silver → gold in DEV
+#   4. dbt test  → fails the PR if any schema tests fail
+#
+# PR is blocked from merging until all steps pass.
+#
+# Replace all <placeholder> values before use.
+# =============================================================
+
+trigger: none
+
+pr:
+  branches:
+    include:
+      - develop
+      - main
+  paths:
+    include:
+      - sources/**
+      - manifest.yml
+
+variables:
+  - group: <VARIABLE_GROUP_NAME>
+  - name: SNOW_CLI_VERSION
+    value: '3.17.1'
+  - name: CONNECTION_NAME
+    value: '<PROJECT_NAME>_cicd'
+  - name: DBT_PROJECT_NAME
+    value: '<DBT_PROJECT_NAME>'
+  - name: DBT_SOURCE_PATH
+    value: 'sources/dbt/<DBT_PROJECT_FOLDER>'
+  - name: DCM_TARGET
+    value: 'DCM_DEV'
+  - name: DBT_DATABASE
+    value: '<PROJECT_DB>_DEV'
+  - name: DBT_WAREHOUSE
+    value: '<WH_NAME>_DEV'
+
+stages:
+  - stage: ValidatePR
+    displayName: 'PR Validation (DEV)'
+    jobs:
+      - job: Validate
+        displayName: 'DCM plan + dbt run + dbt test'
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - template: pipeline/steps/install-snow-cli.yml
+            parameters:
+              version: $(SNOW_CLI_VERSION)
+
+          - template: pipeline/steps/configure-connection.yml
+            parameters:
+              connectionName: $(CONNECTION_NAME)
+
+          # Plan only — shows what would change, does NOT apply it
+          - script: |
+              set -e
+              snow dcm plan \
+                --target "$(DCM_TARGET)" \
+                -c "$(CONNECTION_NAME)"
+            displayName: 'DCM plan (dry-run)'
+            workingDirectory: $(Build.SourcesDirectory)
+
+          # Deploy updated dbt files so the run uses the PR's model versions
+          - template: pipeline/steps/dbt-deploy.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtProjectSource: $(DBT_SOURCE_PATH)
+              dbtDatabase: $(DBT_DATABASE)
+              connectionName: $(CONNECTION_NAME)
+
+          # Build the models
+          - template: pipeline/steps/dbt-execute.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtDatabase: $(DBT_DATABASE)
+              dbtWarehouse: $(DBT_WAREHOUSE)
+              connectionName: $(CONNECTION_NAME)
+
+          # Run tests — blocks PR merge on failure
+          - template: pipeline/steps/dbt-test.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtDatabase: $(DBT_DATABASE)
+              connectionName: $(CONNECTION_NAME)

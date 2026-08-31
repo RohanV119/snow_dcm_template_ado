@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: bronze_customers
+    description: "Raw customers with type-safe casts and email normalisation."
+    columns:
+      - name: customer_id
+        description: "Primary key."
+        tests:
+          - not_null
+          - unique
+      - name: customer_name
+        tests:
+          - not_null
+      - name: email
+        tests:
+          - not_null
+      - name: country
+        tests:
+          - not_null
+
+  - name: bronze_orders
+    description: "Raw orders with explicit type casts."
+    columns:
+      - name: order_id
+        description: "Primary key."
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        tests:
+          - not_null
+      - name: product_id
+        tests:
+          - not_null
+      - name: quantity
+        tests:
+          - not_null
+      - name: unit_price
+        tests:
+          - not_null
+      - name: order_date
+        tests:
+          - not_null
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['completed', 'shipped', 'pending']
+
+  - name: bronze_products
+    description: "Raw products with type-safe casts."
+    columns:
+      - name: product_id
+        description: "Primary key."
+        tests:
+          - not_null
+          - unique
+      - name: product_name
+        tests:
+          - not_null
+      - name: category
+        tests:
+          - not_null
+      - name: unit_cost
+        tests:
+          - not_null

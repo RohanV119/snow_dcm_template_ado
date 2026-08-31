@@ -1,0 +1,44 @@
+name: 'medallion_demo'
+version: '1.0.0'
+config-version: 2
+
+profile: 'medallion_demo'
+
+model-paths:    ["models"]
+seed-paths:     ["seeds"]
+macro-paths:    ["macros"]
+test-paths:     ["tests"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# =============================================================
+# Model configuration
+# Layer schemas are resolved to exact names via the
+# generate_schema_name macro in macros/generate_schema_name.sql.
+# =============================================================
+models:
+  medallion_demo:
+    bronze:
+      +materialized: view
+      +schema: BRONZE
+    silver:
+      +materialized: table
+      +schema: SILVER
+    gold:
+      +materialized: table
+      +schema: GOLD
+
+# Seeds land in the RAW schema
+seeds:
+  medallion_demo:
+    +schema: RAW
+    +column_types:
+      created_at: date
+      order_date: date
+      unit_price: float
+      unit_cost:  float

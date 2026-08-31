@@ -1,0 +1,28 @@
+# pipeline/steps/dcm-plan-deploy.yml
+# Runs snow dcm plan, prints the diff, then deploys.
+# Fails the pipeline if plan finds errors.
+
+parameters:
+  - name: target
+    type: string
+  - name: connectionName
+    type: string
+
+steps:
+  - script: |
+      set -e
+      echo "Running DCM plan for target: ${{ parameters.target }}"
+      snow dcm plan \
+        --target "${{ parameters.target }}" \
+        -c "${{ parameters.connectionName }}"
+    displayName: 'DCM plan — ${{ parameters.target }}'
+    workingDirectory: $(Build.SourcesDirectory)
+
+  - script: |
+      set -e
+      echo "Deploying DCM for target: ${{ parameters.target }}"
+      snow dcm deploy \
+        --target "${{ parameters.target }}" \
+        -c "${{ parameters.connectionName }}"
+    displayName: 'DCM deploy — ${{ parameters.target }}'
+    workingDirectory: $(Build.SourcesDirectory)

@@ -1,0 +1,197 @@
+# =============================================================
+# azure-pipelines.yml — TEMPLATE (shareable)
+#
+# Replace all <placeholder> values before use.
+#
+# Prerequisites in Azure DevOps:
+#   1. A Snowflake service account with DEFAULT_ROLE = <PROJECT_OWNER_ROLE>
+#      and RSA key pair authentication configured.
+#   2. A pipeline variable group named "<VARIABLE_GROUP_NAME>" containing:
+#      - SNOWFLAKE_ACCOUNT      : <ACCOUNT_IDENTIFIER>       (not secret)
+#      - SNOWFLAKE_USER         : <SERVICE_ACCOUNT_USER>     (not secret)
+#      - SNOWFLAKE_PRIVATE_KEY  : (secret) RSA private key PEM contents
+#   3. An Azure DevOps environment named "production" with an approval check.
+# =============================================================
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - sources/**
+      - manifest.yml
+      - post_deploy.sql
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  - group: <VARIABLE_GROUP_NAME>
+  - name: SNOW_CLI_VERSION
+    value: '3.17.1'
+  - name: CONNECTION_NAME
+    value: '<PROJECT_NAME>_cicd'
+  - name: DBT_PROJECT_NAME
+    value: '<DBT_PROJECT_NAME>'
+  - name: DBT_SOURCE_PATH
+    value: 'sources/dbt/<DBT_PROJECT_FOLDER>'
+
+# =============================================================
+# Stage 1: DEV — runs automatically on every push
+# =============================================================
+stages:
+  - stage: DeployDEV
+    displayName: 'Deploy DEV'
+    jobs:
+      - job: DCMAndDBT_DEV
+        displayName: 'DCM plan → deploy → dbt'
+        pool:
+          vmImage: 'ubuntu-latest'
+        variables:
+          DCM_TARGET:    'DCM_DEV'
+          DBT_DATABASE:  '<PROJECT_DB>_DEV'
+          DBT_WAREHOUSE: '<WH_NAME>_DEV'
+        steps:
+          - template: pipeline/steps/install-snow-cli.yml
+            parameters:
+              version: $(SNOW_CLI_VERSION)
+
+          - template: pipeline/steps/configure-connection.yml
+            parameters:
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dcm-plan-deploy.yml
+            parameters:
+              target: $(DCM_TARGET)
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dbt-deploy.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtProjectSource: $(DBT_SOURCE_PATH)
+              dbtDatabase: $(DBT_DATABASE)
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dbt-execute.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtDatabase: $(DBT_DATABASE)
+              dbtWarehouse: $(DBT_WAREHOUSE)
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dbt-test.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtDatabase: $(DBT_DATABASE)
+              connectionName: $(CONNECTION_NAME)
+
+# =============================================================
+# Stage 2: TEST — runs automatically after DEV succeeds
+# =============================================================
+  - stage: DeployTEST
+    displayName: 'Deploy TEST'
+    dependsOn: DeployDEV
+    condition: succeeded('DeployDEV')
+    jobs:
+      - job: DCMAndDBT_TEST
+        displayName: 'DCM plan → deploy → dbt'
+        pool:
+          vmImage: 'ubuntu-latest'
+        variables:
+          DCM_TARGET:    'DCM_TEST'
+          DBT_DATABASE:  '<PROJECT_DB>_TEST'
+          DBT_WAREHOUSE: '<WH_NAME>_TEST'
+        steps:
+          - template: pipeline/steps/install-snow-cli.yml
+            parameters:
+              version: $(SNOW_CLI_VERSION)
+
+          - template: pipeline/steps/configure-connection.yml
+            parameters:
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dcm-plan-deploy.yml
+            parameters:
+              target: $(DCM_TARGET)
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dbt-deploy.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtProjectSource: $(DBT_SOURCE_PATH)
+              dbtDatabase: $(DBT_DATABASE)
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dbt-execute.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtDatabase: $(DBT_DATABASE)
+              dbtWarehouse: $(DBT_WAREHOUSE)
+              connectionName: $(CONNECTION_NAME)
+
+          - template: pipeline/steps/dbt-test.yml
+            parameters:
+              dbtProjectName: $(DBT_PROJECT_NAME)
+              dbtDatabase: $(DBT_DATABASE)
+              connectionName: $(CONNECTION_NAME)
+
+# =============================================================
+# Stage 3: PROD — requires manual approval, main branch only
+# =============================================================
+  - stage: DeployPROD
+    displayName: 'Deploy PROD'
+    dependsOn: DeployTEST
+    condition: and(succeeded('DeployTEST'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DCMAndDBT_PROD
+        displayName: 'DCM plan → deploy → dbt (with approval)'
+        pool:
+          vmImage: 'ubuntu-latest'
+        environment: production
+        variables:
+          DCM_TARGET:    'DCM_PROD'
+          DBT_DATABASE:  '<PROJECT_DB>'
+          DBT_WAREHOUSE: '<WH_NAME>'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - template: pipeline/steps/install-snow-cli.yml
+                  parameters:
+                    version: $(SNOW_CLI_VERSION)
+
+                - template: pipeline/steps/configure-connection.yml
+                  parameters:
+                    connectionName: $(CONNECTION_NAME)
+
+                - template: pipeline/steps/dcm-plan-deploy.yml
+                  parameters:
+                    target: $(DCM_TARGET)
+                    connectionName: $(CONNECTION_NAME)
+
+                - template: pipeline/steps/dbt-deploy.yml
+                  parameters:
+                    dbtProjectName: $(DBT_PROJECT_NAME)
+                    dbtProjectSource: $(DBT_SOURCE_PATH)
+                    dbtDatabase: $(DBT_DATABASE)
+                    connectionName: $(CONNECTION_NAME)
+
+                - template: pipeline/steps/dbt-execute.yml
+                  parameters:
+                    dbtProjectName: $(DBT_PROJECT_NAME)
+                    dbtDatabase: $(DBT_DATABASE)
+                    dbtWarehouse: $(DBT_WAREHOUSE)
+                    connectionName: $(CONNECTION_NAME)
+
+                - template: pipeline/steps/dbt-test.yml
+                  parameters:
+                    dbtProjectName: $(DBT_PROJECT_NAME)
+                    dbtDatabase: $(DBT_DATABASE)
+                    connectionName: $(CONNECTION_NAME)

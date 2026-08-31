@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: silver_orders_enriched
+    description: "Orders joined with customer and product context. Includes revenue and margin derivations. Pending orders are included — filter in gold layer."
+    columns:
+      - name: order_id
+        description: "Primary key from bronze_orders."
+        tests:
+          - not_null
+          - unique
+      - name: order_date
+        tests:
+          - not_null
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['completed', 'shipped', 'pending']
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('bronze_customers')
+              field: customer_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('bronze_products')
+              field: product_id
+      - name: gross_revenue
+        tests:
+          - not_null
+      - name: gross_margin
+        tests:
+          - not_null

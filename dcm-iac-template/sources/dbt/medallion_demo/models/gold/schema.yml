@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: gold_daily_sales
+    description: "Daily revenue and margin summary. Excludes pending orders."
+    columns:
+      - name: order_date
+        description: "Primary key — one row per day."
+        tests:
+          - not_null
+          - unique
+      - name: total_orders
+        tests:
+          - not_null
+      - name: total_revenue
+        tests:
+          - not_null
+      - name: total_margin
+        tests:
+          - not_null
+
+  - name: gold_customer_ltv
+    description: "Customer lifetime value summary. Excludes pending orders."
+    columns:
+      - name: customer_id
+        description: "Primary key."
+        tests:
+          - not_null
+          - unique
+      - name: lifetime_revenue
+        tests:
+          - not_null
+      - name: total_orders
+        tests:
+          - not_null

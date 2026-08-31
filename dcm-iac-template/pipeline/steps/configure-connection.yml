@@ -1,0 +1,28 @@
+# pipeline/steps/configure-connection.yml
+# Writes the Snowflake CLI connection via environment variables so no
+# connections.toml file needs to be committed to the repository.
+# Private key is injected from the pipeline variable group (secret).
+
+parameters:
+  - name: connectionName
+    type: string
+
+steps:
+  - script: |
+      # Write the private key to a temp file (env var contains PEM content)
+      echo "$(SNOWFLAKE_PRIVATE_KEY)" > /tmp/snowflake_key.p8
+      chmod 600 /tmp/snowflake_key.p8
+    displayName: 'Write private key to temp file'
+
+  - script: |
+      snow connection add \
+        --connection-name "${{ parameters.connectionName }}" \
+        --account     "$(SNOWFLAKE_ACCOUNT)" \
+        --user        "$(SNOWFLAKE_USER)" \
+        --role        "DCM_DEPLOYER" \
+        --private-key-file /tmp/snowflake_key.p8 \
+        --no-interactive
+      snow connection test -c "${{ parameters.connectionName }}"
+    displayName: 'Configure and test Snowflake connection'
+    env:
+      SNOWFLAKE_PRIVATE_KEY: $(SNOWFLAKE_PRIVATE_KEY)   # mapped from secret variable
